@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jadwal Audiensi - Ditjen GTK</title>
+  <style>
+    body {font-family: Arial, sans-serif; background: #f5f6fa; padding: 20px;}
+    h1 {text-align: center; color: #2c3e50;}
+    form {background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px;}
+    label {display: block; margin-top: 10px; font-weight: bold;}
+    input, select {width: 100%; padding: 8px; margin-top: 5px; border-radius: 6px; border: 1px solid #ccc;}
+    button {background: #3498db; color: white; padding: 10px 15px; border: none; border-radius: 6px; margin-top: 15px; cursor: pointer;}
+    button:hover {background: #2980b9;}
+    table {width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden;}
+    table th, table td {padding: 12px; border: 1px solid #ddd; text-align: left;}
+    table th {background: #3498db; color: white;}
+    .btn-hapus {background: #e74c3c; color: white; border: none; border-radius: 5px; padding: 6px 10px; cursor: pointer;}
+    .row-belum {background-color: #f8d7da;}
+  </style>
+</head>
+<body>
+  <h1>Jadwal Audiensi</h1>
+  <form id="audiensiForm">
+    <label>No.</label><input type="number" id="no" required>
+    <label>Instansi Pemohon</label><input type="text" id="instansi" required>
+    <label>Hari Audiensi</label>
+    <select id="hari" required>
+      <option value="">Pilih Hari</option>
+      <option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option>
+    </select>
+    <label>Waktu Audiensi</label><input type="time" id="jam" required>
+    <label>Tempat/Ruangan Audiensi</label><input type="text" id="tempat" required>
+    <label>Pemohon</label><input type="text" id="pemohon" required>
+    <label>Nomor Pemohon</label><input type="text" id="nomorPemohon" required>
+    <label>PJ Bagren</label><input type="text" id="pjBagren" required>
+    <label>PJ LP</label>
+    <select id="pjLp" required>
+      <option value="">Pilih PJ LP</option>
+      <option>Nilam</option>
+      <option>Nia</option>
+      <option>Dwi</option>
+      <option>Riyan</option>
+      <option>Gibran</option>
+    </select>
+    <label>Tautan Surat Permohonan (URL)</label><input type="url" id="tautanSurat" required>
+    <button type="submit">Tambah Jadwal</button>
+  </form>
+
+  <table id="jadwalTable">
+    <thead>
+      <tr>
+        <th>No.</th><th>Instansi Pemohon</th><th>Hari Audiensi</th><th>Waktu Audiensi</th><th>Tempat/Ruangan Audiensi</th>
+        <th>Pemohon</th><th>No. Pemohon</th><th>PJ Bagren</th><th>PJ LP</th>
+        <th>Surat Permohonan</th><th>Status</th><th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const form = document.getElementById('audiensiForm');
+    const tableBody = document.querySelector('#jadwalTable tbody');
+    let jadwalList = JSON.parse(localStorage.getItem('jadwalAudiensi')) || [];
+    renderTable();
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const jadwal = {
+        no: document.getElementById('no').value,
+        instansi: document.getElementById('instansi').value,
+        hari: document.getElementById('hari').value,
+        jam: document.getElementById('jam').value,
+        tempat: document.getElementById('tempat').value,
+        pemohon: document.getElementById('pemohon').value,
+        nomorPemohon: document.getElementById('nomorPemohon').value,
+        pjBagren: document.getElementById('pjBagren').value,
+        pjLp: document.getElementById('pjLp').value,
+        tautanSurat: document.getElementById('tautanSurat').value,
+        status: "Belum Terlaksana"
+      };
+      jadwalList.push(jadwal);
+      localStorage.setItem('jadwalAudiensi', JSON.stringify(jadwalList));
+      renderTable();
+      form.reset();
+    });
+
+    function renderTable() {
+      tableBody.innerHTML = '';
+      jadwalList.forEach((jadwal, index) => {
+        const row = document.createElement('tr');
+        if (jadwal.status === "Belum Terlaksana") {
+          row.classList.add('row-belum');
+        }
+        row.innerHTML = `
+          <td>${jadwal.no}</td>
+          <td>${jadwal.instansi}</td>
+          <td>${jadwal.hari}</td>
+          <td>${jadwal.jam}</td>
+          <td>${jadwal.tempat}</td>
+          <td>${jadwal.pemohon}</td>
+          <td>${jadwal.nomorPemohon}</td>
+          <td>${jadwal.pjBagren}</td>
+          <td>${jadwal.pjLp}</td>
+          <td><a href="${jadwal.tautanSurat}" target="_blank">Lihat Surat</a></td>
+          <td>
+            <select onchange="ubahStatus(${index}, this.value)">
+              <option value="Belum Terlaksana" ${jadwal.status==="Belum Terlaksana"?"selected":""}>Belum Terlaksana</option>
+              <option value="Sudah Terlaksana" ${jadwal.status==="Sudah Terlaksana"?"selected":""}>Sudah Terlaksana</option>
+            </select>
+          </td>
+          <td><button class="btn-hapus" onclick="hapusJadwal(${index})">Hapus</button></td>
+        `;
+        tableBody.appendChild(row);
+      });
+    }
+
+    function ubahStatus(index, statusBaru) {
+      jadwalList[index].status = statusBaru;
+      localStorage.setItem('jadwalAudiensi', JSON.stringify(jadwalList));
+      renderTable();
+    }
+
+    function hapusJadwal(index) {
+      if (confirm("Hapus jadwal ini?")) {
+        jadwalList.splice(index, 1);
+        localStorage.setItem('jadwalAudiensi', JSON.stringify(jadwalList));
+        renderTable();
+      }
+    }
+  </script>
+</body>
+</html>
